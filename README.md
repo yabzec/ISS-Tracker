@@ -6,7 +6,7 @@ draws it on a 2.13" e-paper world map and goes back to deep sleep. WiFi is used
 only to sync the clock, refresh the orbital elements (TLE) and send a
 low-battery alert to Home Assistant.
 
-Wiring diagram: `../schema-iss-tracker.svg`.
+Wiring diagram: `schema-iss-tracker.svg`.
 
 ## Hardware
 
