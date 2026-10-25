@@ -1,0 +1,52 @@
+# Configurazione Home Assistant per l'ISS tracker.
+# Non è un file da includere così com'è: contiene tre blocchi da copiare
+# nei punti indicati.
+
+# --- 1) configuration.yaml ---------------------------------------------------
+# Scarica il TLE della ISS in /config/www, servito da HA su /local/iss_tle.txt.
+# Scrittura su file temporaneo + mv: il tracker non legge mai un file a metà.
+shell_command:
+  fetch_iss_tle: >-
+    curl -sf -m 30 -o /config/www/iss_tle.txt.tmp
+    "https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE"
+    && mv /config/www/iss_tle.txt.tmp /config/www/iss_tle.txt
+
+# --- 2) Automazione: aggiornamento TLE ----------------------------------------
+# Impostazioni -> Automazioni -> Crea -> menu ⋮ -> Modifica in YAML
+alias: ISS tracker - aggiorna TLE
+description: Scarica il TLE della ISS da Celestrak una volta al giorno
+triggers:
+  - trigger: time
+    at: "03:17:00"
+  - trigger: homeassistant
+    event: start
+actions:
+  - action: shell_command.fetch_iss_tle
+mode: single
+
+# --- 3) Automazione: batteria scarica ----------------------------------------
+# webhook_id: copia il valore di HA_WEBHOOK_ID da include/secrets.h
+# notify.mobile_app_...: Strumenti per sviluppatori -> Azioni -> cerca "mobile_app"
+alias: ISS tracker - batteria scarica
+description: Avviso inviato dal tracker quando la batteria scende sotto il 10%
+triggers:
+  - trigger: webhook
+    webhook_id: "<HA_WEBHOOK_ID>"
+    allowed_methods:
+      - POST
+    local_only: true
+actions:
+  - variables:
+      msg: >-
+        Batteria al {{ trigger.json.battery }}%
+        ({{ (trigger.json.mv / 1000) | round(2) }} V). Ricarica via USB-C.
+  - action: notify.mobile_app_<telefono>
+    data:
+      title: ISS tracker
+      message: "{{ msg }}"
+  - action: persistent_notification.create
+    data:
+      title: ISS tracker
+      message: "{{ msg }}"
+      notification_id: iss_tracker_battery
+mode: single
