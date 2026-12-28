@@ -6,8 +6,9 @@
 # Uso: tools/ota.sh
 # Password SSH del server: SERVER_PASSWORD nel file .env della repo (richiede
 # sshpass); se manca, ssh usa chiavi o chiede la password.
+# Destinazione SSH del server: ISS_OTA_SSH, da variabile d'ambiente o da .env
+# (es. user@server.home.arpa).
 # Variabili opzionali:
-#   ISS_OTA_SSH     destinazione ssh del server   (default: user@server.home.arpa)
 #   ISS_OTA_HOST    nome/IP del tracker visto dal server (default: iss-tracker.home.arpa)
 #   ISS_OTA_WAIT_S  secondi di attesa per il RESET (default: 120)
 #   ISS_OTA_PORT    porta TCP sul server a cui il tracker si connette per
@@ -15,7 +16,6 @@
 #                   (default: 40000)
 set -euo pipefail
 
-SSH_TARGET="${ISS_OTA_SSH:-user@server.home.arpa}"
 TRACKER="${ISS_OTA_HOST:-iss-tracker.home.arpa}"
 WAIT_S="${ISS_OTA_WAIT_S:-120}"
 HOST_PORT="${ISS_OTA_PORT:-40000}"
@@ -27,13 +27,18 @@ PASS=$(sed -n 's/^#define OTA_PASSWORD "\(.*\)"$/\1/p' include/secrets.h)
 [[ -n "$PASS" ]] || { echo "OTA_PASSWORD mancante in include/secrets.h" >&2; exit 1; }
 [[ -f "$ESPOTA" ]] || { echo "espota.py non trovato: $ESPOTA" >&2; exit 1; }
 
-# .env letto senza eseguirlo (niente source): si estrae solo la chiave che serve.
-SERVER_PASSWORD=""
-if [[ -f .env ]]; then
-  SERVER_PASSWORD=$(sed -n 's/^SERVER_PASSWORD=//p' .env | tail -n1)
-  SERVER_PASSWORD="${SERVER_PASSWORD%\"}"; SERVER_PASSWORD="${SERVER_PASSWORD#\"}"
-  SERVER_PASSWORD="${SERVER_PASSWORD%\'}"; SERVER_PASSWORD="${SERVER_PASSWORD#\'}"
-fi
+# .env letto senza eseguirlo (niente source): si estraggono solo le chiavi che servono.
+env_value() {
+  [[ -f .env ]] || return 0
+  local value
+  value=$(sed -n "s/^$1=//p" .env | tail -n1)
+  value="${value%\"}"; value="${value#\"}"
+  value="${value%\'}"; value="${value#\'}"
+  printf '%s' "$value"
+}
+SSH_TARGET="${ISS_OTA_SSH:-$(env_value ISS_OTA_SSH)}"
+[[ -n "$SSH_TARGET" ]] || { echo "ISS_OTA_SSH mancante: impostala in .env" >&2; exit 1; }
+SERVER_PASSWORD=$(env_value SERVER_PASSWORD)
 if [[ -n "$SERVER_PASSWORD" ]]; then
   command -v sshpass >/dev/null || { echo "SERVER_PASSWORD impostata ma sshpass non installato" >&2; exit 1; }
   export SSHPASS="$SERVER_PASSWORD"

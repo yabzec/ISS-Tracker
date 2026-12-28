@@ -124,11 +124,13 @@ Not versioned. Create it with:
 ### `.env` (project root, not versioned)
 
 ```
+ISS_OTA_SSH=user@server.home.arpa
 SERVER_PASSWORD=...
 ```
 
-SSH password of the home server user, used by `tools/ota.sh` through
-`sshpass`. Without it, ssh falls back to keys or an interactive prompt.
+`ISS_OTA_SSH` is the SSH destination of the home server, required by
+`tools/ota.sh`. `SERVER_PASSWORD` is optional and used through `sshpass`:
+without it, ssh falls back to keys or an interactive prompt.
 
 ## Build
 
@@ -156,7 +158,7 @@ that port must be open on the server for the tracker's address.
 
 | Variable | Default |
 |---|---|
-| `ISS_OTA_SSH` | `user@server.home.arpa` |
+| `ISS_OTA_SSH` | from `.env` |
 | `ISS_OTA_HOST` | `iss-tracker.home.arpa` |
 | `ISS_OTA_WAIT_S` | `120` |
 | `ISS_OTA_PORT` | `40000` |
