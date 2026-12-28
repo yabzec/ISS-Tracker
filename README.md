@@ -209,3 +209,10 @@ python tools/gen_map.py
 
 Writes `include/world_map.h`. Size and latitude range must match `MAP_W`,
 `MAP_H`, `MAP_LAT_TOP` and `MAP_LAT_BOTTOM` in `config.h`.
+
+## License
+
+Copyright (C) 2026 yabzec
+
+Released under the [GNU General Public License v3.0](LICENSE). Dependencies keep
+their own licenses, among them GxEPD2 (GPL-3.0) and Sgp4-Library (MIT).
